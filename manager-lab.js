@@ -19,14 +19,19 @@ const els = {
   timingNote: document.querySelector("#timingNote"),
   managerFilters: document.querySelector("#managerFilters"),
   stockFilters: document.querySelector("#stockFilters"),
+  performanceFilters: document.querySelector("#performanceFilters"),
+  performanceStatusCompact: document.querySelector("#performanceStatusCompact"),
   managerSearch: document.querySelector("#managerSearch"),
   stockSearch: document.querySelector("#stockSearch"),
   topOnly: document.querySelector("#topOnly"),
   contributorsOnly: document.querySelector("#contributorsOnly"),
   managerView: document.querySelector("#managerView"),
   stockView: document.querySelector("#stockView"),
+  performanceView: document.querySelector("#performanceView"),
   managerBody: document.querySelector("#managerTable tbody"),
   stockBody: document.querySelector("#stockTable tbody"),
+  performanceSummary: document.querySelector("#performanceSummary"),
+  performanceBody: document.querySelector("#performanceTable tbody"),
   managerCount: document.querySelector("#managerCount"),
   detail: document.querySelector("#detailPanel"),
   loading: document.querySelector("#loadingTemplate"),
@@ -141,6 +146,45 @@ function renderStocks() {
   }).join("");
 }
 
+function renderPerformance() {
+  const performance = state.quarter.performance;
+  const summary = performance.summary;
+  const provisional = !summary.performance_complete;
+  const label = provisional ? "Provisional" : "Complete T+150";
+  const throughLabel = provisional
+    ? `Warehouse data through ${niceDate(summary.evaluation_date)}`
+    : `Measured through planned T+150 exit ${niceDate(summary.planned_exit_date)}`;
+  els.performanceStatusCompact.textContent = `${label} · ${summary.evaluation_date}`;
+  els.performanceSummary.innerHTML = `<div class="performance-banner${provisional ? " provisional" : ""}">
+    <div><strong>${provisional ? "This quarter is not yet complete" : "This quarter has completed its T+150 holding window"}</strong><span>Entered ${niceDate(summary.entry_date)} · ${throughLabel}</span></div>
+    <span class="performance-status">${label}</span>
+  </div>
+  <div class="performance-kpis">
+    <div class="performance-kpi"><span>Top-20 return</span><strong class="${summary.portfolio_return >= 0 ? "positive" : "negative"}">${pct(summary.portfolio_return)}</strong></div>
+    <div class="performance-kpi"><span>QQQ return</span><strong>${pct(summary.qqq_return)}</strong></div>
+    <div class="performance-kpi"><span>SPY return</span><strong>${pct(summary.spy_return)}</strong></div>
+    <div class="performance-kpi"><span>Excess vs QQQ</span><strong class="${summary.excess_vs_qqq >= 0 ? "positive" : "negative"}">${alpha(summary.excess_vs_qqq)}</strong></div>
+    <div class="performance-kpi"><span>Priced stocks</span><strong>${num(summary.priced_stocks)} / 20</strong></div>
+  </div>`;
+  els.performanceBody.innerHTML = performance.stocks.map((row) => {
+    let dataFlag = provisional
+      ? '<span class="data-flag provisional">Provisional</span>'
+      : '<span class="data-flag">Complete</span>';
+    if (row.terminal_carry) dataFlag = '<span class="data-flag terminal">Terminal carry</span>';
+    return `<tr class="${row.ticker === state.selectedStock ? "selected" : ""}" data-performance-stock="${esc(row.ticker)}">
+      <td><span class="rank-badge">${num(row.final_rank)}</span></td>
+      <td class="stock-cell"><strong>${esc(row.ticker)}</strong><small>${esc(row.name)}</small></td>
+      <td>${esc(row.entry_date)}</td>
+      <td>${Number.isFinite(Number(row.entry_price)) ? `$${Number(row.entry_price).toFixed(2)}` : "—"}</td>
+      <td>${esc(row.evaluation_price_date)}</td>
+      <td>${Number.isFinite(Number(row.evaluation_price)) ? `$${Number(row.evaluation_price).toFixed(2)}` : "—"}</td>
+      <td class="${row.return >= 0 ? "positive" : "negative"}">${pct(row.return)}</td>
+      <td class="${row.portfolio_contribution >= 0 ? "positive" : "negative"}">${alpha(row.portfolio_contribution)}</td>
+      <td>${dataFlag}</td>
+    </tr>`;
+  }).join("");
+}
+
 function managerHistory(investorid) {
   return state.index.managers.find((row) => row.investorid === investorid)?.history || [];
 }
@@ -186,15 +230,19 @@ function renderStockDetail(ticker) {
   state.selectedManager = null;
   const scoreMap = new Map(state.quarter.managers.map((row) => [row.investorid, row]));
   const voters = state.quarter.stock_voters[ticker] || [];
+  const performance = state.quarter.performance.stocks.find((row) => row.ticker === ticker);
+  const performanceSummary = state.quarter.performance.summary;
+  const returnLabel = performanceSummary.performance_complete ? "T+60→T+150 return" : `Provisional through ${performanceSummary.evaluation_date}`;
   const voterRows = voters.map((row) => {
     const manager = scoreMap.get(row.investorid) || {};
     return `<tr data-manager-link="${esc(row.investorid)}"><td class="manager-cell"><strong>${esc(manager.manager_name || row.investorid)}</strong><small>${esc(row.investorid)}</small></td><td><span class="action-chip">${esc(actionLabel(row.action))}</span></td><td>#${num(row.manager_rank)}</td><td>${pct(row.manager_skill_pct)}</td><td>${money(row.estimated_purchase_value)}</td><td>${pct(row.purchase_pct_manager_portfolio, 2)}</td><td>${pct(row.purchased_position_fraction)}</td></tr>`;
   }).join("");
   els.detail.innerHTML = `<div class="detail-header"><div class="detail-header-row"><div><p class="kicker">Selected stock</p><h2>${esc(stock.ticker)} · ${esc(stock.name)}</h2><p>${esc(stock.sector || "")}${stock.industry ? ` · ${esc(stock.industry)}` : ""}</p></div><span class="detail-rank">Pick #${num(stock.final_rank)}</span></div><div class="definition">The attention score asks whether this stock received unusually strong top-decile manager interest for a company of its size. Momentum is ranked separately; the final score averages those two percentiles.</div></div>
-  <div class="stat-grid"><div class="stat"><span>Market cap</span><strong>${money(stock.market_cap)}</strong></div><div class="stat"><span>6M momentum</span><strong>${pct(stock.momentum_6m)}</strong></div><div class="stat"><span>Skilled voters</span><strong>${num(stock.unique_skilled_voters)}</strong></div><div class="stat"><span>Forward return</span><strong class="${stock.stock_return >= 0 ? "positive" : "negative"}">${pct(stock.stock_return)}</strong></div></div>
+  <div class="stat-grid"><div class="stat"><span>Market cap</span><strong>${money(stock.market_cap)}</strong></div><div class="stat"><span>6M momentum</span><strong>${pct(stock.momentum_6m)}</strong></div><div class="stat"><span>Skilled voters</span><strong>${num(stock.unique_skilled_voters)}</strong></div><div class="stat"><span>${esc(returnLabel)}</span><strong class="${performance?.return >= 0 ? "positive" : "negative"}">${pct(performance?.return)}</strong></div></div>
   <div class="stock-score-grid"><div class="score-meter"><div class="score-meter-head"><span>Size-adjusted attention</span><strong>${pct(stock.adjusted_attention_pct)}</strong></div><div class="meter-track"><div class="meter-fill" style="width:${100 * stock.adjusted_attention_pct}%"></div></div></div><div class="score-meter"><div class="score-meter-head"><span>6M momentum rank</span><strong>${pct(stock.momentum_6m_pct)}</strong></div><div class="meter-track"><div class="meter-fill" style="width:${100 * stock.momentum_6m_pct}%"></div></div></div></div>
   <section class="detail-section"><div class="detail-section-head"><h3>Managers contributing this vote</h3><span>${num(voters.length)} unique top-decile managers · click one to inspect</span></div><div class="detail-table"><table><thead><tr><th>Manager</th><th>Action</th><th>Rank</th><th>Skill</th><th>Est. purchase</th><th>% portfolio</th><th>Position increase</th></tr></thead><tbody>${voterRows}</tbody></table></div></section>`;
   renderStocks();
+  renderPerformance();
 }
 
 function switchView(view) {
@@ -204,12 +252,15 @@ function switchView(view) {
   els.managerFilters.hidden = view !== "managers";
   els.stockView.hidden = view !== "stocks";
   els.stockFilters.hidden = view !== "stocks";
+  els.performanceView.hidden = view !== "performance";
+  els.performanceFilters.hidden = view !== "performance";
 }
 
 function renderAll() {
   renderFunnel();
   renderManagers();
   renderStocks();
+  renderPerformance();
   const topManager = state.quarter.managers.find((row) => row.top_decile);
   if (topManager) renderManagerDetail(topManager.investorid);
 }
@@ -243,6 +294,7 @@ function bindEvents() {
   els.stockSearch.addEventListener("input", renderStocks);
   els.managerBody.addEventListener("click", (event) => { const row = event.target.closest("tr[data-manager]"); if (row) renderManagerDetail(row.dataset.manager); });
   els.stockBody.addEventListener("click", (event) => { const row = event.target.closest("tr[data-stock]"); if (row) renderStockDetail(row.dataset.stock); });
+  els.performanceBody.addEventListener("click", (event) => { const row = event.target.closest("tr[data-performance-stock]"); if (row) renderStockDetail(row.dataset.performanceStock); });
   els.detail.addEventListener("click", (event) => {
     const manager = event.target.closest("tr[data-manager-link]");
     if (manager) { switchView("managers"); renderManagerDetail(manager.dataset.managerLink); return; }

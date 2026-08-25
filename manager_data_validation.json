@@ -1,9 +1,13 @@
 {
   "duplicate_pick_voters": 0,
   "formation_quarters": 35,
+  "incomplete_performance_quarters": 1,
+  "latest_price_date": "2026-08-20",
   "maximum_manager_score_snapshot_error": 0.0,
   "maximum_raw_alpha_reconciliation_error": 1.1102230246251565e-16,
   "non_positive_current_actions": 0,
+  "performance_missing_stock_returns": 0,
+  "performance_wrong_priced_stock_counts": 0,
   "status": "pass",
   "timing_violations": 0,
   "variant": "h4_p10_t60_qqq_m6_n20",

@@ -59,6 +59,7 @@
             <div class="tabs" role="tablist" aria-label="Explorer view">
               <button class="tab active" data-view="managers" type="button" role="tab">Managers</button>
               <button class="tab" data-view="stocks" type="button" role="tab">Picked stocks</button>
+              <button class="tab" data-view="performance" type="button" role="tab">Performance</button>
             </div>
             <div id="managerFilters" class="filters">
               <input id="managerSearch" type="search" placeholder="Filter managers">
@@ -67,6 +68,9 @@
             </div>
             <div id="stockFilters" class="filters" hidden>
               <input id="stockSearch" type="search" placeholder="Filter ticker, company, sector">
+            </div>
+            <div id="performanceFilters" class="filters" hidden>
+              <span id="performanceStatusCompact"></span>
             </div>
           </div>
 
@@ -106,6 +110,28 @@
               </thead>
               <tbody></tbody>
             </table>
+          </div>
+
+          <div id="performanceView" hidden>
+            <div id="performanceSummary" class="performance-summary"></div>
+            <div class="table-shell performance-table-shell">
+              <table id="performanceTable">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Stock</th>
+                    <th>Entry date</th>
+                    <th>Entry price</th>
+                    <th>Valuation date</th>
+                    <th>Valuation price</th>
+                    <th>Return</th>
+                    <th>Portfolio contribution</th>
+                    <th>Data status</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
