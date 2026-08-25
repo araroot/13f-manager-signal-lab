@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Manager Signal Lab</title>
+    <meta name="description" content="Inspect the managers, decisions, and stock-level contributions behind the top-decile 13F signal.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="manager-lab.css?v=20260824">
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="brand-block">
+        <a class="eyebrow-link" href="https://github.com/araroot/13f-manager-signal-lab">13F research · source repository</a>
+        <div class="title-row">
+          <h1>Manager Signal Lab</h1>
+          <span class="status-pill">Point-in-time</span>
+        </div>
+        <p id="screenLabel">Loading manager-selection data…</p>
+      </div>
+      <div class="header-controls">
+        <label>
+          Formation quarter
+          <select id="quarterSelect" aria-label="Formation quarter"></select>
+        </label>
+        <label class="jump-control">
+          Jump to manager or picked stock
+          <div class="jump-row">
+            <input id="globalJump" list="globalOptions" placeholder="Type a manager name or ticker">
+            <datalist id="globalOptions"></datalist>
+            <button id="jumpButton" type="button">Open</button>
+          </div>
+        </label>
+      </div>
+    </header>
+
+    <main>
+      <section class="context-strip" aria-label="Screen definition">
+        <div><span>Skill</span><strong>4 completed quarters · 10/20/30/40 decay</strong></div>
+        <div><span>Benchmark</span><strong>QQQ · T+60 to immediately before next formation</strong></div>
+        <div><span>Votes</span><strong>Split-adjusted new buys and share additions only</strong></div>
+        <div><span>Portfolio</span><strong>Top 20 · 50% adjusted attention + 50% 6M momentum</strong></div>
+      </section>
+
+      <section class="funnel-panel">
+        <div class="section-heading">
+          <div>
+            <p class="kicker">Selection flow</p>
+            <h2 id="funnelTitle">Manager funnel</h2>
+          </div>
+          <p id="timingNote" class="section-note"></p>
+        </div>
+        <div id="funnel" class="funnel" aria-label="Manager selection funnel"></div>
+      </section>
+
+      <section class="workbench">
+        <section class="explorer panel">
+          <div class="panel-toolbar">
+            <div class="tabs" role="tablist" aria-label="Explorer view">
+              <button class="tab active" data-view="managers" type="button" role="tab">Managers</button>
+              <button class="tab" data-view="stocks" type="button" role="tab">Picked stocks</button>
+            </div>
+            <div id="managerFilters" class="filters">
+              <input id="managerSearch" type="search" placeholder="Filter managers">
+              <label><input id="topOnly" type="checkbox" checked> Top 10% only</label>
+              <label><input id="contributorsOnly" type="checkbox"> Pick contributors</label>
+            </div>
+            <div id="stockFilters" class="filters" hidden>
+              <input id="stockSearch" type="search" placeholder="Filter ticker, company, sector">
+            </div>
+          </div>
+
+          <div id="managerView" class="table-shell">
+            <table id="managerTable">
+              <thead>
+                <tr>
+                  <th data-sort="manager_name">Manager</th>
+                  <th data-sort="manager_rank">Rank</th>
+                  <th data-sort="manager_skill_pct">Skill pct</th>
+                  <th data-sort="posterior_alpha">Posterior α</th>
+                  <th data-sort="reliability">Reliability</th>
+                  <th data-sort="pooled_actions">Skill actions</th>
+                  <th data-sort="mean_stock_beat_rate">Beat rate</th>
+                  <th data-sort="current_action_count">Current actions</th>
+                  <th data-sort="pick_contribution_count">Picked names</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <div id="managerCount" class="table-footer"></div>
+          </div>
+
+          <div id="stockView" class="table-shell" hidden>
+            <table id="stockTable">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Ticker / Company</th>
+                  <th>Sector</th>
+                  <th>MCap</th>
+                  <th>6M mom.</th>
+                  <th>Adj. attention</th>
+                  <th>Skilled voters</th>
+                  <th>Forward return</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside id="detailPanel" class="detail panel" aria-live="polite">
+          <div class="empty-detail">
+            <span>↳</span>
+            <h2>Select a manager or stock</h2>
+            <p>Inspect the score, the decisions behind it, and the votes flowing into selected names.</p>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <template id="loadingTemplate">
+      <div class="loading-state">
+        <div class="loading-bar"></div>
+        <div class="loading-bar short"></div>
+        <div class="loading-grid"><i></i><i></i><i></i></div>
+      </div>
+    </template>
+    <script src="manager-lab.js?v=20260824"></script>
+  </body>
+</html>
